@@ -1,0 +1,11 @@
+* text=auto eol=lf
+*.go text eol=lf
+*.mod text eol=lf
+*.sum text eol=lf
+*.md text eol=lf
+*.json text eol=lf
+*.py text eol=lf
+*.ps1 text eol=lf
+SHA256SUMS.txt text eol=lf
+*.exe binary
+*.png binary

@@ -1,0 +1,28 @@
+# Local builds and verification output
+.cache/
+.go-build/
+warpnest-build/
+warpnest.exe
+warpnest
+*.test
+*.out
+__pycache__/
+
+# Runtime state and credentials
+.warpnest/
+warpnest-data/
+config.json
+config.json.bak
+wireguard.json
+profiles.json
+edge-keys.json
+.env
+.env.*
+*.log
+*.pem
+*.key
+psiphon-data/
+lantern-data/
+
+# Session transcript (not part of the application)
+last session fixing bugs.txt

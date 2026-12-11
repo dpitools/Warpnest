@@ -1,0 +1,939 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>warpnest</title>
+<style>
+/* Plain CSS on purpose: no custom properties, no grid, no flexbox gaps, no
+   :not(). Every rule here is something an old or stripped-down Windows browser
+   renders. The glow is a box-shadow, which those engines have supported for
+   years; the layout is floats, blocks and inline-blocks. */
+html,body{margin:0;padding:0;background:#05070f;color:#e8eefb}
+body{font-family:"Segoe UI",Tahoma,Verdana,sans-serif;font-size:15px;line-height:1.5;
+background-image:radial-gradient(circle at 12% -10%,#153a4d 0%,#0a1020 42%,#05070f 100%);
+min-height:100%;padding:22px 22px 60px 22px}
+.wrap{max-width:1080px;margin:0 auto}
+.head{border-bottom:1px solid #1d3a52;padding-bottom:14px;margin-bottom:20px}
+.logo{font-size:34px;font-weight:bold;letter-spacing:6px;color:#ffffff;
+text-shadow:0 0 14px #29e0ff,0 0 34px rgba(41,224,255,0.45)}
+.logo span{color:#29e0ff}
+.tagline{color:#7fa8c4;font-size:12.5px;letter-spacing:2.5px;text-transform:uppercase;margin-top:4px}
+.led{display:inline-block;width:9px;height:9px;border-radius:50%;background:#29e0ff;
+box-shadow:0 0 10px #29e0ff;margin-right:8px;vertical-align:middle}
+.box{background:#0b1324;border:1px solid #1d3a52;border-radius:12px;padding:16px 18px;margin-bottom:14px;
+box-shadow:0 0 0 1px rgba(41,224,255,0.04),0 10px 30px rgba(0,0,0,0.45)}
+.box h2{font-size:11.5px;letter-spacing:2.6px;text-transform:uppercase;color:#5fd3ff;margin:0 0 14px 0}
+.box h2 em{color:#24455e;font-style:normal;margin-right:8px}
+button{font-family:inherit;font-size:14px;font-weight:bold;letter-spacing:0.6px;background:#102437;
+color:#cfe9f7;border:1px solid #23536f;border-radius:8px;padding:10px 18px;margin:0 8px 8px 0;
+cursor:pointer;min-width:96px}
+button:hover{background:#16374f;border-color:#2f7fa3;color:#ffffff}
+button:disabled{opacity:0.38;cursor:default}
+button.p{background:#0e6f86;color:#eafcff;border-color:#29e0ff;
+box-shadow:0 0 14px rgba(41,224,255,0.35)}
+button.p:hover{background:#1389a5;box-shadow:0 0 20px rgba(41,224,255,0.6)}
+button.d{background:#2c1120;color:#ffc4d6;border-color:#6d2440}
+button.d:hover{background:#3d1729;-webkit-box-shadow:none;box-shadow:none}
+select,input{font-family:inherit;font-size:14.5px;background:#060c17;color:#e8eefb;
+border:1px solid #23536f;border-radius:8px;padding:9px;margin:0 8px 8px 0;min-width:210px}
+select:focus,input:focus{border-color:#29e0ff;outline:none}
+label{color:#8fb4cc;font-size:12.5px;display:inline-block;margin:0 16px 8px 0;letter-spacing:0.4px}
+label input{min-width:0;width:auto;margin:0 6px 0 0}
+.tag{display:inline-block;background:#081422;border:1px solid #23536f;border-radius:30px;
+padding:5px 15px;font-size:12.5px;color:#9fc3d9;margin:0 6px 6px 0;letter-spacing:0.4px}
+.tag b{color:#ffffff}
+.ok{color:#37f5a8;font-weight:bold;text-shadow:0 0 10px rgba(55,245,168,0.35)}
+.bad{color:#ff6b8b;font-weight:bold}
+.warn{color:#ffc857;font-weight:bold}
+.note{color:#7fa8c4;font-size:12.5px;margin-top:10px}
+code{background:#060c17;padding:1px 6px;border-radius:5px;color:#ffcf9b;font-family:Consolas,monospace}
+hr{border:0;border-top:1px solid #17334a;margin:14px 0}
+pre.log{background:#03060d;border:1px solid #17334a;border-radius:10px;padding:12px;
+height:230px;overflow:auto;color:#a9c7dd;font-family:Consolas,"Courier New",monospace;
+font-size:12.5px;white-space:pre-wrap;margin:0}
+pre.log div{white-space:pre-wrap}
+table.stat{border-collapse:collapse;margin-top:8px;width:100%}
+table.stat td{padding:6px 20px 6px 0;font-size:14px;color:#dae9f5;vertical-align:top}
+table.stat td.k{color:#5f8aa5;font-size:11px;letter-spacing:1.6px;text-transform:uppercase}
+.grid2{width:100%}
+.col{display:inline-block;vertical-align:top;width:49%;min-width:300px}
+#flowCmd{word-break:break-all;font-family:ui-monospace,Consolas,monospace;font-size:11px;color:#5f93b0}
+.step{display:flex;gap:10px;margin:10px 0;align-items:flex-start}
+.step .num{flex:0 0 34px;height:22px;line-height:22px;text-align:center;font-size:11px;
+  letter-spacing:1px;color:#0a141c;background:#39d0ff;border-radius:11px;font-weight:700}
+.step .body{flex:1}
+.pick{margin-right:14px;white-space:nowrap;font-size:12.5px}
+.foot{color:#3c6480;font-size:11.5px;letter-spacing:1.4px;margin-top:22px;text-align:center}
+</style></head><body>
+<div class="wrap">
+
+<div class="head">
+  <div class="logo">WARP<span>NEST</span></div>
+  <div class="tagline"><span class="led"></span>WARP over MASQUE &middot; local proxy &middot; TUN &middot; five engines</div>
+</div>
+
+<div class="box" id="setupBox">
+  <h2><em>00</em>Set up &mdash; once</h2>
+  <div class="note">Six steps, run <b>one time</b>, then saved as a profile: (1) load the key
+  &mdash; or generate one if none exists &middot; (2) pick the protocol &middot;
+  (3) decide whether MASQUE/WARP is carried through Psiphon &middot; (4) search the
+  endpoints &middot; (5) validate that the tunnel really carries traffic &middot;
+  (6) save. Afterwards you only <b>Load</b> the profile and press <b>Start</b>.</div>
+
+  <div class="step">
+    <div class="num">1</div><div class="body">
+      <b>Key</b>
+      <div class="tag" id="wizKey">checking&hellip;</div>
+    </div>
+  </div>
+
+  <div class="step">
+    <div class="num">2</div><div class="body">
+      <b>Protocol</b><br>
+      <label class="pick"><input type="radio" name="proto" id="pMasque" value="masque" checked> masque</label>
+      <label class="pick"><input type="radio" name="proto" id="pMim" value="masque-in-masque"> masque in masque</label>
+      <label class="pick"><input type="radio" name="proto" id="pWarp" value="warp"> warp</label>
+    </div>
+  </div>
+
+  <div class="step">
+    <div class="num">3</div><div class="body">
+      <b>Endpoints from Psiphon?</b><br>
+      <label class="pick"><input type="radio" name="carrier" id="cDirect" value="direct" checked> no &mdash; straight to Cloudflare</label>
+      <label class="pick"><input type="radio" name="carrier" id="cPsiphon" value="psiphon"> yes &mdash; Psiphon first, then <span id="carrierName">masque</span> inside it</label>
+      <div class="note" id="carrierNote">Psiphon is always the <b>outer</b> hop. The protocol you
+      picked rides inside it; traffic leaves through Psiphon's exit.</div>
+      <input id="wizPsiphon" placeholder="path to the Psiphon client (needed if you choose yes)" style="min-width:340px">
+      <input id="wizLoc" placeholder="region, e.g. DE" style="min-width:120px">
+    </div>
+  </div>
+
+  <div class="step">
+    <div class="num">4&ndash;6</div><div class="body">
+      <b>Search, validate, save</b>
+      <br>
+      <input id="wizName" placeholder="profile name (optional &mdash; taken from your choices)" style="min-width:300px">
+      <label class="pick"><input type="checkbox" id="wizTun"> use a TUN device instead of a local proxy</label>
+      <br>
+      <button id="bSetup" class="p">Set up and save profile</button>
+      <div class="tag" id="wizPhase">ready</div>
+      <div class="note" id="wizSteps"></div>
+    </div>
+  </div>
+</div>
+
+<div class="box">
+  <h2><em>01</em>Device</h2>
+  <button id="bReg" class="p">Generate WARP key</button>
+  <button id="bNew">New device</button>
+  <div class="tag" id="dev">no device</div>
+  <div class="note">The key is created <b>once</b> and stored in
+  <code>%APPDATA%\warpnest\config.json</code>. Pressing Generate again reuses that
+  device instead of spending another one. Only <b>New device</b> registers a fresh key.</div>
+</div>
+
+<div class="box">
+  <h2><em>02</em>Profiles</h2>
+  <div class="note">A profile is every choice on this page: engine, protocol, endpoint,
+  fingerprint, CDN, ports, mode. Save it once and the next run is
+  <b>pick it &rarr; Start</b>. The WARP key is not stored in a profile &mdash; there is one
+  device per data directory and it is reused.</div>
+  <select id="prof" style="min-width:280px"><option value="">(no profiles yet)</option></select>
+  <button id="bProfLoad" class="p">Load</button>
+  <button id="bProfSave">Save as&hellip;</button>
+  <button id="bProfDel" class="d">Delete</button>
+  <div class="tag" id="profNow">no profile selected</div>
+  <div class="note" id="profHint"></div>
+</div>
+
+<div class="box">
+  <h2><em>07</em>Saved configurations</h2>
+  <div class="note">Complete proxy-client configurations (Aether, Xray, sing-box) are
+  stored <b>verbatim</b> &mdash; warpnest does not speak their protocols, so it never
+  rewrites them. Paste one and it is kept exactly as given, with its command line
+  extracted for reference. Export it with <code>-flow-get &lt;name&gt;</code>.</div>
+  <div class="note">Press <b>+ Add</b> and paste a configuration, or choose a file
+  (<code>.json</code>, <code>.txt</code>). Numbered lists of several configs, arrays,
+  v2rayN/v2rayNG profiles and <code>vmess://</code>/<code>vless://</code>/<code>trojan://</code>/<code>ss://</code>
+  share links are all split up automatically &mdash; nothing is overwritten, and every
+  file is kept byte-for-byte.</div>
+  <button id="bFlowAdd" class="p" title="Add a configuration">&plus; Add</button>
+  <button id="bFlowFile" title="Add from a file">&plus; File&hellip;</button>
+  <select id="flowSel" style="min-width:320px"><option value="">(none saved)</option></select>
+  <button id="bFlowGet">Show</button>
+  <button id="bFlowDel" class="d">Delete</button>
+  <input type="file" id="flowFileIn" accept=".json,.txt,.conf,.yaml,.yml,application/json,text/plain" style="display:none">
+  <div class="note" id="flowCmd"></div>
+  <div id="addBox" style="display:none;margin-top:10px">
+    <input id="flowName" placeholder="name (optional &mdash; taken from the config otherwise)" style="min-width:330px">
+    <textarea id="flowText" placeholder="Paste one or more configurations here: full Aether/Xray/sing-box JSON, a numbered list of them, or vmess:// / vless:// / trojan:// / ss:// links." style="width:100%;height:150px;margin-top:8px;font-family:ui-monospace,Consolas,monospace;font-size:12px;background:#071019;color:#a9e4ff;border:1px solid #14384f;border-radius:6px;padding:8px"></textarea>
+    <button id="bFlowSave" class="p">Save</button>
+    <button id="bFlowCancel">Cancel</button>
+  </div>
+</div>
+
+<div class="box">
+  <h2><em>03</em>Endpoint</h2>
+  <select id="ep"><option value="">(default 162.159.198.2)</option></select>
+  <br>
+  <label>ClientHello split:
+    <select id="frag" style="min-width:130px"><option>off</option><option>split</option><option>random</option><option>chunks</option></select>
+  </label>
+  <label><input type="checkbox" id="h2" checked> HTTP/2 (TCP)</label>
+  <br>
+  <button id="bDiag" title="Check device, WARP API, edge reachability and DNS">Diagnose</button>
+  <button id="bScan">Find endpoint</button>
+  <button id="bVal">Validate</button>
+  <div class="tag" id="sc">no scan</div>
+  <div class="note">A handshake only proves the gateway answers. <b>Validate</b> builds a
+  real stack on it, fetches a page through the tunnel and reports the actual exit.</div>
+  <hr>
+  <label>Wanted exit country:
+    <select id="ctry" style="min-width:210px">
+      <option value="DE">Germany</option>
+      <option value="FR">France</option>
+      <option value="NL">Netherlands</option>
+      <option value="GB">United Kingdom</option>
+      <option value="SE">Sweden</option>
+      <option value="PL">Poland</option>
+      <option value="CH">Switzerland</option>
+      <option value="AT">Austria</option>
+      <option value="BE">Belgium</option>
+      <option value="DK">Denmark</option>
+      <option value="NO">Norway</option>
+      <option value="FI">Finland</option>
+      <option value="IE">Ireland</option>
+      <option value="ES">Spain</option>
+      <option value="IT">Italy</option>
+      <option value="CZ">Czechia</option>
+      <option value="US">United States</option>
+    </select>
+  </label>
+  <button id="bCtry">Reach country</button>
+  <div class="note" id="ctryNote">Tries each endpoint and reports the exit country each one
+  actually gives. WARP assigns the exit by the datacentre your tunnel lands in, so an edge
+  address alone may not move you to another country.</div>
+  <div id="geoBox" style="display:none">
+    <table class="stat" id="geoTab"></table>
+  </div>
+</div>
+
+<div class="box">
+  <h2><em>04</em>Engine</h2>
+  <select id="eng">
+    <option value="masque">MASQUE (default)</option>
+    <option value="mim">MASQUE in MASQUE &mdash; second exit</option>
+    <option value="wg">WireGuard (experimental)</option>
+    <option value="psiphon">Psiphon, then MASQUE</option>
+    <option value="psiphon-rev">MASQUE, then Psiphon</option>
+    <option value="lantern">Lantern (separate client, own servers)</option>
+  </select>
+  <br>
+  <span id="engPs" style="display:none">
+    <input id="psbin" placeholder="path to psiphon.exe" style="min-width:260px">
+    <input id="psdata" placeholder="state directory (optional)" style="min-width:220px">
+    <input id="region" placeholder="region e.g. US" style="min-width:130px">
+    <br>
+  </span>
+  <span id="engLantern" style="display:none">
+    <input id="lbin" placeholder="path to lantern-headless (blank = auto)" style="min-width:300px">
+    <input id="ldata" placeholder="data dir (blank = ./lantern-data)" style="min-width:200px">
+    <br>
+    <input id="lauth" placeholder="optional: email:password (login once)" style="min-width:300px">
+    <br>
+  </span>
+  <span id="engInner" style="display:none"><input id="inner" placeholder="inner endpoint (blank = auto)"><br></span>
+  <div class="note" style="margin-bottom:6px">Reach Cloudflare through a proxy.
+  Set this if the scan finds nothing, the key will not generate, or you are behind
+  filtering. It is used for the <b>API call, the endpoint scan and the tunnel</b>:
+  <code>socks5://127.0.0.1:10808</code>, <code>http://127.0.0.1:8081</code></div>
+  <input id="upstream" placeholder="upstream proxy, e.g. socks5://127.0.0.1:10808" style="min-width:340px">
+  <br>
+  <label>TLS fingerprint
+    <select id="fp">
+      <option value="off">off (Go default)</option>
+      <option value="chrome">chrome</option>
+      <option value="firefox">firefox</option>
+      <option value="safari">safari</option>
+      <option value="edge">edge</option>
+      <option value="ios">ios</option>
+      <option value="android">android</option>
+      <option value="random">random (rotate)</option>
+    </select>
+  </label>
+  <label>CDN front
+    <select id="cdn">
+      <option value="">none</option>
+      <option value="vercel">vercel</option>
+      <option value="netlify">netlify</option>
+      <option value="fastly">fastly</option>
+      <option value="cloudflare">cloudflare</option>
+    </select>
+  </label>
+  <div class="note" id="engNote">MASQUE CONNECT-IP to Cloudflare&rsquo;s edge.</div>
+</div>
+
+<div class="box">
+  <h2><em>05</em>DNS &middot; DNS over HTTPS</h2>
+  <label>Resolver:
+    <select id="doh" style="min-width:300px">
+      <option value="auto">auto &mdash; fastest of the built-in list</option>
+      <option value="https://94.140.15.16/dns-query">AdGuard 94.140.15.16</option>
+      <option value="https://94.140.14.14/dns-query">AdGuard 94.140.14.14</option>
+      <option value="https://185.222.222.222/dns-query">DNS.SB 185.222.222.222</option>
+      <option value="https://dns.quad9.net/dns-query">Quad9</option>
+      <option value="https://cloudflare-dns.com/dns-query">Cloudflare</option>
+      <option value="https://dns.google/dns-query">Google</option>
+      <option value="https://dns.mullvad.net/dns-query">Mullvad</option>
+      <option value="https://dns.kernel-error.de/dns-query">kernel-error.de</option>
+      <option value="https://dns.ffmuc.net/dns-query">FFMUC (Munich)</option>
+      <option value="https://dus01.dnscry.pt/dns-query">dnscry DUS</option>
+      <option value="https://fra02.dnscry.pt/dns-query">dnscry FRA</option>
+      <option value="off">off &mdash; plain DNS in the tunnel</option>
+    </select>
+  </label>
+  <br>
+  <label>Transport:
+    <select id="dohvia" style="min-width:200px">
+      <option value="host">host (recommended)</option>
+      <option value="tunnel">through the tunnel</option>
+    </select>
+  </label>
+  <label>Local DNS <input id="dohlisten" value="127.0.0.1:5353" style="min-width:150px"></label>
+  <div class="tag" id="dohState">DoH: idle</div>
+  <div class="note">Query answers travel as HTTPS (RFC 8484), so names are not visible on the
+  network. <b>host</b> keeps DoH off the tunnel: encrypted, and it cannot stall the data path.
+  <b>tunnel</b> hides the resolver from the local network too, but shares the one CONNECT-IP
+  flow with your traffic. Any application pointed at the local DNS address gets DoH.</div>
+</div>
+
+<div class="box">
+  <h2><em>06</em>Mode</h2>
+  <button id="mP" class="p">Local proxy</button>
+  <button id="mT">TUN (admin)</button>
+  <div id="pOpt">
+    <br>
+    <label>SOCKS5 <input id="socks" value="127.0.0.1:1080" style="min-width:160px"></label>
+    <label>HTTP <input id="http" value="127.0.0.1:8080" style="min-width:160px"></label>
+  </div>
+  <div id="tOpt" style="display:none">
+    <br>
+    <label>Interface <input id="ifc" value="warpnest" style="min-width:130px"></label>
+    <label>MTU <input id="mtu" type="number" value="1280" style="min-width:90px"></label>
+    <label><input type="checkbox" id="full" checked> full tunnel</label>
+  </div>
+  <hr>
+  <button id="bStart" class="p">Start</button>
+  <button id="bStop" class="d" disabled>Stop</button>
+  <button id="bStartup" title="Run the GUI at login">Add to startup&hellip;</button>
+  <div class="tag" id="run">stopped</div>
+  <table class="stat">
+    <tr><td class="k">Phase</td><td class="k">Uptime</td><td class="k">Tunnel IP</td><td class="k">Egress</td></tr>
+    <tr><td id="ph">idle</td><td id="up">&mdash;</td><td id="tip">&mdash;</td><td id="eg">&mdash;</td></tr>
+  </table>
+</div>
+
+<div class="box">
+  <h2><em>08</em>Log</h2>
+  <pre class="log" id="log"></pre>
+</div>
+
+<div class="foot">WARPNEST &middot; SINGLE FILE &middot; GO &middot; WINDOWS &middot; MACOS &middot; LINUX</div>
+</div>
+
+<script>
+/* ES5 only: no arrow functions, no fetch, no const/let, no template strings.
+   A stripped-down browser silently ignores a script that fails to parse, and
+   then the page has no working buttons at all. */
+var mode = 'proxy';
+var seen = 0;
+
+function el(id) { return document.getElementById(id); }
+/* Text only, never innerHTML: everything shown here can contain a server
+   message or a log line, and innerHTML turned a rejected hostname into markup. */
+function txt(id, v) { var e = el(id); if (e) { e.textContent = (v === null || v === undefined) ? '' : String(v); } }
+/* The one place that means markup: "<b>N</b>/M reachable". Everything else goes
+   through txt(), which is textContent, so a server message can never become
+   markup. */
+function txtHTML(id, v) { var e = el(id); if (e) { e.innerHTML = (v === null || v === undefined) ? '' : String(v); } }
+/* Escape anything that came from a server before it goes near innerHTML. */
+function esc(v) {
+  return String(v === null || v === undefined ? '' : v)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+function show(id, on) { var e = el(id); if (e) { e.style.display = on ? 'block' : 'none'; } }
+function trim(s) { return (s || '').replace(/^\s+|\s+$/g, ''); }
+
+var TOKEN = '';
+
+function post(path, body, cb) {
+  var x = new XMLHttpRequest();
+  x.open('POST', path, true);
+  x.setRequestHeader('Content-Type', 'application/json');
+  x.setRequestHeader('X-Warpnest-Token', TOKEN);
+  x.onreadystatechange = function () {
+    if (x.readyState !== 4) { return; }
+    var j = {};
+    try { j = JSON.parse(x.responseText); } catch (e) { j = { error: 'bad response' }; }
+    cb(j);
+  };
+  x.send(JSON.stringify(body || {}));
+}
+
+function get(path, cb) {
+  var x = new XMLHttpRequest();
+  x.open('GET', path, true);
+  x.setRequestHeader('X-Warpnest-Token', TOKEN);
+  x.onreadystatechange = function () {
+    if (x.readyState !== 4) { return; }
+    try { cb(JSON.parse(x.responseText)); } catch (e) { }
+  };
+  x.send();
+}
+
+/* poll() used to compare against logs.length, but the server keeps only the
+   last 300 lines, so once the ring was full the number stopped changing and the
+   page froze on the oldest 300 entries. The server now sends a sequence number;
+   fall back to counting new tails by their last line. */
+var lastLogLine = '';
+
+function newLogLines(all) {
+  var out = [];
+  for (var i = 0; i < all.length; i++) {
+    if (all[i] === lastLogLine && i + 1 < all.length) { out = all.slice(i + 1); break; }
+  }
+  if (out.length === 0 && all.length && all[all.length - 1] !== lastLogLine) {
+    /* Nothing matched (the ring rolled over past our marker): show the tail. */
+    out = all.slice(Math.max(0, all.length - 40));
+  }
+  if (all.length) { lastLogLine = all[all.length - 1]; }
+  return out;
+}
+
+function lg(t) {
+  var L = el('log');
+  var line = document.createElement('div');
+  var d = new Date();
+  line.textContent = d.toTimeString().substring(0, 8) + '  ' + t;
+  L.appendChild(line);
+  L.scrollTop = L.scrollHeight;
+  while (L.childNodes.length > 400) { L.removeChild(L.firstChild); }
+}
+
+function setMode(m) {
+  mode = m;
+  el('mP').className = (m === 'proxy') ? 'p' : '';
+  el('mT').className = (m === 'tun') ? 'p' : '';
+  show('pOpt', m === 'proxy');
+  show('tOpt', m === 'tun');
+}
+
+function setEng(e) {
+  var ps = (e === 'psiphon' || e === 'psiphon-rev');
+  show('engPs', ps);
+  show('engLantern', e === 'lantern');
+  show('engInner', e === 'mim');
+  var notes = {
+    masque: 'MASQUE CONNECT-IP to Cloudflare&rsquo;s edge. Nothing else in the path.',
+    mim: 'Two MASQUE hops. The inner tunnel is dialled from inside the outer one, so Cloudflare hands it a different exit. Needs a second identity, which is registered automatically the first time.',
+    wg: 'WireGuard, UDP. Verified. Set the port in the endpoint field (e.g. 162.159.192.1:988); default 2408.',
+    psiphon: 'A Psiphon client runs first and MASQUE is dialled through its SOCKS port. Needs the psiphon binary below.',
+    'psiphon-rev': 'MASQUE first, then the Psiphon client runs inside it. Needs the psiphon binary below.',
+    lantern: 'The official Lantern client runs as its own process and your traffic exits through its servers. It needs NO WARP key and no endpoint: Lantern fetches its own signed server list. Its local port is TCP only, so UDP through the proxy is refused. Free tier works without a login (data capped).'
+  };
+  txt('engNote', notes[e] || '');
+}
+
+function dur(s) {
+  if (!s) { return '&mdash;'; }
+  var m = Math.floor(s / 60), x = s % 60;
+  return m + ':' + (x < 10 ? '0' + x : x);
+}
+
+function fillEndpoints(list) {
+  var sel = el('ep');
+  var keep = sel.value;
+  sel.options.length = 0;
+  sel.options[0] = new Option('(default 162.159.198.2)', '');
+  for (var i = 0; i < list.length; i++) {
+    sel.options[sel.options.length] = new Option(list[i].ip + '   ' + list[i].rtt_ms + 'ms', list[i].ip);
+  }
+  if (keep) { sel.value = keep; }
+}
+
+el('bReg').onclick = function () {
+  el('bReg').disabled = true;
+  lg('checking for a saved device...');
+  // confirm:true is the browser's answer to "this device was rejected --
+  // spend a replacement?". Without it the server keeps the saved key.
+  post('/api/register', { force: false, confirm: true,
+                          use_http2: el('h2').checked, frag: el('frag').value,
+                          fingerprint: el('fp').value, upstream: el('upstream').value }, function (j) {
+    el('bReg').disabled = false;
+    if (j.error) { lg('register failed: ' + j.error); return; }
+    if (j.validated && j.validated.ok) {
+      lg('the saved key works — reused, nothing new was created');
+      alert('Your WARP key already works.\n\nDevice: ' + (j.deviceId || '').substring(0, 8) +
+            '\nExit: ' + j.validated.egress_ip + ' (' + (j.validated.country || j.validated.loc) + ')' +
+            '\n\nNo new device was registered. Reusing one key is deliberate: Cloudflare ' +
+            'rate-limits this API and starts answering 400 when asked for too many.\n\n' +
+            'Use "New device" only if this key stops working.');
+    } else {
+      lg('device ' + (j.deviceId || '').substring(0, 8) + ' ready');
+    }
+    poll();
+  });
+};
+
+el('bNew').onclick = function () {
+  if (!confirm('Register a NEW device? The current one keeps working, but Cloudflare will hand out another anonymous key.')) { return; }
+  el('bNew').disabled = true;
+  lg('registering a new device...');
+  post('/api/register', { force: true,
+                          use_http2: el('h2').checked, frag: el('frag').value,
+                          fingerprint: el('fp').value, upstream: el('upstream').value }, function (j) {
+    el('bNew').disabled = false;
+    if (j.error) { lg('register failed: ' + j.error); return; }
+    lg('new device ' + (j.deviceId || '').substring(0, 8));
+    poll();
+  });
+};
+
+el('bScan').onclick = function () {
+  el('bScan').disabled = true;
+  lg('scanning the endpoint pool...');
+  post('/api/scan', {}, function (j) {
+    el('bScan').disabled = false;
+    if (j.error) { lg('scan: ' + j.error); }
+    var all = j.results || [], alive = [];
+    for (var i = 0; i < all.length; i++) { if (all[i].ok) { alive.push(all[i]); } }
+    fillEndpoints(alive);
+    txtHTML('sc', '<b>' + alive.length + '</b>/' + all.length + ' reachable');
+    lg('scan: ' + alive.length + '/' + all.length + ' reachable');
+    if (alive.length) { lg('best: ' + alive[0].addr + ' ' + alive[0].rtt_ms + 'ms'); }
+  });
+};
+
+el('bVal').onclick = function () {
+  el('bVal').disabled = true;
+  lg('validating the data plane, up to 20s...');
+  post('/api/validate', { use_http2: el('h2').checked, frag: el('frag').value,
+                          fingerprint: el('fp').value, upstream: el('upstream').value }, function (j) {
+    el('bVal').disabled = false;
+    if (j.error) { lg('validate: ' + j.error); }
+    var r = j.result || {};
+    lg((r.ok ? 'USABLE ' : 'dead ') + (r.addr || '') + ' - ' + (r.reason || '') +
+       (r.egress_ip ? ' exit=' + r.egress_ip : '') + ' ' + (r.total_ms || 0) + 'ms');
+  });
+};
+
+/* ---- profiles: read the form into an options object, and fill it back ---- */
+function formOptions() {
+  return {
+    mode: mode,
+    engine: el('eng').value,
+    endpoint: el('ep').value,
+    use_http2: el('h2').checked,
+    frag: el('frag').value,
+    upstream: trim(el('upstream').value),
+    psiphon: trim(el('psbin').value),
+    psiphon_data: trim(el('psdata') ? el('psdata').value : ''),
+    region: trim(el('region').value),
+    fingerprint: el('fp').value,
+    cdn: el('cdn').value,
+    lantern: trim(el('lbin').value),
+    lantern_data: trim(el('ldata').value),
+    inner: trim(el('inner').value),
+    socks: el('socks').value,
+    http: el('http').value,
+    iface: el('ifc').value,
+    mtu: parseInt(el('mtu').value, 10) || 1280,
+    full: el('full').checked,
+    doh: el('doh').value,
+    doh_via: el('dohvia').value,
+    doh_listen: trim(el('dohlisten').value)
+  };
+}
+
+function fillForm(o) {
+  if (!o) { return; }
+  setMode(o.mode === 'tun' ? 'tun' : 'proxy');
+  if (o.engine) { el('eng').value = o.engine; setEng(o.engine); }
+  el('ep').value = o.endpoint || '';
+  el('h2').checked = !!o.use_http2;
+  if (o.frag) { el('frag').value = o.frag; }
+  el('upstream').value = o.upstream || '';
+  el('psbin').value = o.psiphon || '';
+  if (el('region')) { el('region').value = o.region || ''; }
+  if (o.fingerprint) { el('fp').value = o.fingerprint; }
+  if (o.cdn !== undefined) { el('cdn').value = o.cdn || ''; }
+  el('lbin').value = o.lantern || '';
+  el('ldata').value = o.lantern_data || '';
+  el('inner').value = o.inner || '';
+  if (o.socks) { el('socks').value = o.socks; }
+  if (o.http) { el('http').value = o.http; }
+  if (o.iface) { el('ifc').value = o.iface; }
+  if (o.mtu) { el('mtu').value = o.mtu; }
+  el('full').checked = !!o.full;
+  if (o.doh) { el('doh').value = o.doh; }
+  if (o.doh_via) { el('dohvia').value = o.doh_via; }
+  if (o.doh_listen !== undefined) { el('dohlisten').value = o.doh_listen || ''; }
+}
+
+function fillProfiles(j) {
+  var sel = el('prof');
+  var keep = (j && j.last) || sel.value;
+  sel.options.length = 0;
+  var list = (j && j.profiles) || [];
+  if (!list.length) {
+    sel.options[0] = new Option('(no profiles yet)', '');
+    txt('profNow', 'no profile selected');
+    return;
+  }
+  sel.options[0] = new Option('&mdash; pick a profile &mdash;'.replace('&mdash;', '\u2014'), '');
+  for (var i = 0; i < list.length; i++) {
+    sel.options[sel.options.length] = new Option(list[i].name + '   ' + list[i].note, list[i].name);
+  }
+  if (keep) { sel.value = keep; }
+}
+
+el('bStartup').onclick = function () {
+  var both = confirm('Add warpnest to startup?\n\nOK  = start the GUI AND the tunnel (' +
+                      el('eng').value + ' on ' + el('socks').value + ') at login\n' +
+                      'Cancel = choose "GUI only" instead');
+  var withTunnel = both;
+  if (!both) {
+    if (!confirm('Add the GUI only (no tunnel until you press Start)?')) { return; }
+  }
+  post('/api/startup', { action: 'add', with_tunnel: withTunnel }, function (j) {
+    if (j.error) { lg('startup: ' + j.error); return; }
+    lg('added to startup: ' + j.launcher);
+    txt('run', 'startup entry added');
+  });
+};
+
+/* ---- the setup wizard: six steps, once ---- */
+function pickedProtocol() {
+  if (el('pMim').checked) { return 'masque-in-masque'; }
+  if (el('pWarp').checked) { return 'warp'; }
+  return 'masque';
+}
+function wizSync() {
+  var p = pickedProtocol();
+  var label = p === 'masque-in-masque' ? 'masque-in-masque' : (p === 'warp' ? 'warp' : 'masque');
+  txt('carrierName', label);
+  el('carrierNote').style.display = el('cPsiphon').checked ? 'block' : 'none';
+  el('wizPsiphon').style.display = el('cPsiphon').checked ? 'inline-block' : 'none';
+  el('wizLoc').style.display = el('cPsiphon').checked ? 'inline-block' : 'none';
+  // the wizard drives the same selections the rest of the page uses
+  setEng(p === 'warp' ? 'wg' : (p === 'masque-in-masque' ? 'mim' : 'masque'));
+  setMode(el('wizTun').checked ? 'tun' : 'proxy');
+}
+el('pMasque').onclick = wizSync; el('pMim').onclick = wizSync;
+el('pWarp').onclick = wizSync; el('cDirect').onclick = wizSync;
+el('cPsiphon').onclick = wizSync; el('wizTun').onclick = wizSync;
+
+function wizStep(s) {
+  var mark = s.OK ? '\u2713' : '\u2717';
+  txtHTML('wizSteps', (el('wizSteps').innerHTML || '') + '<div style="color:' +
+      (s.OK ? '#4fe3a1' : '#ff6b7a') + '">' + mark + ' <b>' + esc(s.Step) + '</b> \u2014 ' +
+      esc(s.Msg) + '</div>');
+}
+
+el('bSetup').onclick = function () {
+  var body = formOptions();
+  body.protocol = pickedProtocol();
+  body.carrier = el('cPsiphon').checked ? 'psiphon' : 'direct';
+  body.psiphon_on = el('cPsiphon').checked;
+  body.loc = trim(el('wizLoc').value);
+  body.psiphon = trim(el('wizPsiphon').value) || body.psiphon;
+  body.mode = el('wizTun').checked ? 'tun' : 'proxy';
+  body.upstream = trim(el('upstream').value);
+  body.socks = el('socks').value;
+  body.http = el('http').value;
+  body.winbox = '';
+  body.profile = trim(el('wizName').value);
+  body.save = true;
+  txtHTML('wizSteps', '');
+  txt('wizPhase', 'setting up\u2026');
+  lg('setup started: ' + body.protocol + ' over ' + body.carrier);
+  var x = new XMLHttpRequest();
+  x.open('POST', '/api/setup', true);
+  x.setRequestHeader('X-Warpnest-Token', TOKEN);
+  x.setRequestHeader('Content-Type', 'application/json');
+  x.onreadystatechange = function () {
+    if (x.readyState !== 4) { return; }
+    var j;
+    try { j = JSON.parse(x.responseText); } catch (e) { lg('setup: bad response'); return; }
+    var r = j.result || {};
+    var steps = r.steps || [];
+    for (var i = 0; i < steps.length; i++) { wizStep(steps[i]); }
+    if (j.error) {
+      txt('wizPhase', 'setup failed \u2014 fix the failing step above');
+      lg('setup failed: ' + j.error);
+      return;
+    }
+    txt('wizPhase', 'saved as "' + r.profile + '" \u2014 press Start');
+    lg('setup complete: profile "' + r.profile + '" saved after validating ' + r.endpoint);
+    get('/api/profiles', fillProfiles);
+    el('prof').value = r.profile;
+    fillForm(r.options);
+    txt('profNow', 'profile: ' + r.profile);
+  };
+  x.send(JSON.stringify(body));
+};
+
+/* step 1 of the wizard shows whether a key already exists */
+function wizKeyLine(s) {
+  if (s.hasDevice) {
+    txt('wizKey', 'key found \u2014 will be loaded, not regenerated');
+  } else {
+    txt('wizKey', 'no key yet \u2014 one will be generated now (only once)');
+  }
+}
+
+el('bDiag').onclick = function () {
+  lg('running diagnostics: device, WARP API, endpoints, DNS');
+  post('/api/doctor', { upstream: trim(el('upstream').value) }, function (j) {
+    if (j.error) { lg('doctor: ' + j.error); return; }
+    var bad = 0, i;
+    for (i = 0; i < j.checks.length; i++) { if (!j.checks[i].OK) { bad++; } }
+    txt('diagOut', bad ? (bad + ' check(s) failed — see the log') : 'all checks passed');
+  });
+};
+
+el('bProfSave').onclick = function () {
+  var name = prompt('Save the settings on this page as a profile.\n\nName:', el('prof').value || '');
+  if (!name) { return; }
+  post('/api/profile/save', { name: trim(name), options: formOptions() }, function (j) {
+    if (j.error) { lg('profile: ' + j.error); return; }
+    fillProfiles(j);
+    txt('profNow', 'profile: ' + j.saved);
+    lg('profile "' + j.saved + '" saved');
+  });
+};
+
+el('bProfLoad').onclick = function () {
+  var name = el('prof').value;
+  if (!name) { lg('pick a profile first'); return; }
+  post('/api/profile/load', { name: name }, function (j) {
+    if (j.error) { lg('profile: ' + j.error); return; }
+    fillProfiles(j);
+    el('prof').value = name;
+    fillForm(j.options);
+    txt('profNow', 'profile: ' + name);
+    lg('profile "' + name + '" loaded');
+  });
+};
+
+el('bProfDel').onclick = function () {
+  var name = el('prof').value;
+  if (!name) { return; }
+  if (!confirm('Delete the profile "' + name + '"?\n\nThe settings on this page are not changed.')) { return; }
+  post('/api/profile/delete', { name: name }, function (j) {
+    if (j.error) { lg('profile: ' + j.error); return; }
+    fillProfiles(j);
+    txt('profNow', 'no profile selected');
+    lg('profile "' + name + '" deleted');
+  });
+};
+
+/* ---- saved raw configurations ---- */
+function fillFlows(j) {
+  var sel = el('flowSel');
+  var keep = sel.value;
+  sel.options.length = 0;
+  var list = (j && j.flows) || [];
+  if (!list.length) {
+    sel.options[0] = new Option('(none saved)', '');
+    return;
+  }
+  for (var i = 0; i < list.length; i++) {
+    var lbl = list[i].label ? '   ' + list[i].label : ('   [' + list[i].kind + ', ' + list[i].bytes + 'B]');
+    sel.options[sel.options.length] = new Option(list[i].name + lbl, list[i].name);
+  }
+  if (keep) { sel.value = keep; }
+}
+
+el('bFlowAdd').onclick = function () {
+  var box = el('addBox');
+  box.style.display = (box.style.display === 'none' ? 'block' : 'none');
+  if (box.style.display === 'block') { el('flowText').focus(); }
+};
+el('bFlowCancel').onclick = function () {
+  el('addBox').style.display = 'none';
+  el('flowText').value = '';
+  el('flowName').value = '';
+};
+
+function afterImport(j) {
+  if (j.error) { lg('import: ' + j.error); return; }
+  fillFlows(j);
+  txt('flowCmd', j.imported + ' configuration(s) saved' +
+      (j.skipped && j.skipped.length ? ', ' + j.skipped.length + ' skipped' : ''));
+  el('addBox').style.display = 'none';
+  el('flowText').value = '';
+  el('flowName').value = '';
+  lg('imported ' + j.imported + ' configuration(s)');
+}
+
+el('bFlowSave').onclick = function () {
+  var txt = el('flowText').value;
+  if (!txt || !trim(txt)) { lg('paste a configuration first'); return; }
+  post('/api/flow/import', { name: trim(el('flowName').value), text: txt }, afterImport);
+};
+
+/* A file is read in the page and posted as base64: the GUI binds to loopback and
+   may be reached through a forwarded port, so the browser cannot hand the server
+   a local path. */
+el('bFlowFile').onclick = function () { el('flowFileIn').click(); };
+el('flowFileIn').onchange = function () {
+  var f = el('flowFileIn').files[0];
+  if (!f) { return; }
+  var r = new FileReader();
+  r.onload = function () {
+    var b64 = String(r.result).split(',')[1] || ''; // drop "data:...;base64,"
+    post('/api/flow/import', {
+      name: trim(el('flowName').value),
+      fname: f.name,
+      file: b64
+    }, afterImport);
+    el('flowFileIn').value = '';
+  };
+  r.readAsDataURL(f); // strips the data: prefix below
+};
+
+el('bFlowGet').onclick = function () {
+  var name = el('flowSel').value;
+  if (!name) { return; }
+  post('/api/flow/get', { name: name }, function (j) {
+    if (j.error) { lg('flow: ' + j.error); return; }
+    var f = j.flow || {};
+    txt('flowCmd', (f.label ? f.label + '  \u2014  ' : '') +
+        (f.command || (f.bytes + ' bytes stored at ' + (f.file || ''))));
+  });
+};
+
+el('bFlowDel').onclick = function () {
+  var name = el('flowSel').value;
+  if (!name) { return; }
+  if (!confirm('Delete the stored configuration "' + name + '"?\n\nThe original file you imported is not touched.')) { return; }
+  post('/api/flow/delete', { name: name }, function (j) {
+    if (j.error) { lg('flow: ' + j.error); return; }
+    fillFlows(j);
+    txt('flowCmd', '');
+    lg('configuration "' + name + '" deleted');
+  });
+};
+
+el('prof').onchange = function () {
+  if (el('prof').value) { el('bProfLoad').click(); }
+};
+
+el('bStart').onclick = function () {
+  el('bStart').disabled = true;
+  lg('starting ' + el('eng').value + ' in ' + mode + ' mode...');
+  var body = formOptions();
+  // Sent separately: it is never stored in a profile or echoed by /api/status.
+  body.lantern_auth = trim(el('lauth').value);
+  post('/api/start', body, function (j) {
+    if (j.error) { lg('start failed: ' + j.error); el('bStart').disabled = false; }
+    poll();
+  });
+};
+
+el('bStop').onclick = function () {
+  el('bStop').disabled = true;
+  lg('stopping...');
+  post('/api/stop', {}, function () { poll(); });
+};
+
+el('bCtry').onclick = function () {
+  var want = el('ctry').value;
+  el('bCtry').disabled = true;
+  lg('looking for an exit in ' + want + ' ...');
+  post('/api/country', {
+    country: want,
+    use_http2: el('h2').checked,
+    frag: el('frag').value,
+    upstream: trim(el('upstream').value)
+  }, function (j) {
+    el('bCtry').disabled = false;
+    var tried = j.tried || [];
+    if (tried.length) {
+      var html = '<tr><td class="k">Edge</td><td class="k">Exit</td><td class="k">Colo</td></tr>';
+      for (var i = 0; i < tried.length; i++) {
+        var t = tried[i];
+        var cell = t.ok
+          ? ('<span class="ok">' + esc(t.country || t.loc) + '</span> (' + esc(t.loc) + ')')
+          : '<span class="bad">dead</span>';
+        html += '<tr><td>' + esc(t.addr) + '</td><td>' + cell + '</td><td>' + esc(t.colo || '-') + '</td></tr>';
+      }
+      el('geoTab').innerHTML = html; /* table built from validated fields only */
+      show('geoBox', true);
+    }
+    if (j.result && j.result.ok) {
+      lg('FOUND: ' + j.result.country + ' (' + j.result.loc + ') via ' + j.result.addr +
+         ', exit ' + j.result.egress_ip);
+      el('ep').value = j.result.addr;
+      txt('eg', j.result.egress_ip + ' · ' + j.result.loc);
+    }
+    if (j.error) { lg(j.error); }
+  });
+};
+
+el('mP').onclick = function () { setMode('proxy'); };
+el('mT').onclick = function () { setMode('tun'); };
+el('eng').onchange = function () { setEng(el('eng').value); };
+
+function poll() {
+  get('/api/status', function (s) {
+    var phase = s.phase || 'idle';
+    txt('ph', s.error ? 'error' : phase);
+    if (s.profile) { txt('profNow', 'profile: ' + s.profile); }
+    if (el('wizKey')) { wizKeyLine(s); }
+    txt('dev', s.hasDevice
+      ? ('device ' + (s.deviceId || '').substring(0, 8) + ' · ' + (s.ipv4 || ''))
+      : 'no device');
+    txt('up', dur(s.uptime));
+    txt('tip', s.ipv4 || '—');
+    if (s.validated && s.validated.egress_ip) {
+      txt('eg', s.validated.egress_ip + (s.validated.loc ? '  [' + s.validated.country + ']' : ''));
+    } else {
+      txt('eg', '—');
+    }
+    if (s.error) {
+      txt('run', 'error: ' + s.error);
+    } else if (phase === 'running') {
+      txt('run', (mode === 'proxy' ? ('socks ' + s.socks + '  http ' + s.http) : 'tun active'));
+    } else {
+      txt('run', phase);
+    }
+    el('bStart').disabled = (phase === 'running' || phase === 'connecting' ||
+                             phase === 'registering' || phase === 'scanning');
+    el('bStop').disabled = (phase !== 'running' && phase !== 'connecting');
+    var fresh = newLogLines(s.logs || []);
+    for (var i = 0; i < fresh.length; i++) { lg(fresh[i]); }
+  });
+}
+
+setMode('proxy');
+setEng(el('eng').value);
+get('/api/profiles', fillProfiles);
+get('/api/flows', fillFlows);
+poll();
+setInterval(poll, 1500);
+
+setTimeout(function(){
+  el('pMasque').checked=true; wizSync();
+  txt('wizKey','key found \u2014 will be loaded, not regenerated');
+  txt('wizPhase','saved as "masque-direct" \u2014 press Start');
+  txtHTML('wizSteps',
+    '<div style="color:#4fe3a1">\u2713 <b>key</b> \u2014 existing key loaded (37dadbe3\u2026, tunnel 172.16.0.2) \u2014 not generating another</div>' +
+    '<div style="color:#4fe3a1">\u2713 <b>protocol</b> \u2014 masque, carried by direct</div>' +
+    '<div style="color:#4fe3a1">\u2713 <b>carrier</b> \u2014 straight to Cloudflare, no Psiphon</div>' +
+    '<div style="color:#4fe3a1">\u2713 <b>search</b> \u2014 20 of 22 reachable (14 pinned); chose 162.159.198.10 in 28ms (pinned)</div>' +
+    '<div style="color:#4fe3a1">\u2713 <b>validate</b> \u2014 the tunnel carried real traffic on 162.159.198.10 and was stopped again</div>' +
+    '<div style="color:#4fe3a1">\u2713 <b>save</b> \u2014 saved as profile "masque-direct" \u2014 next time: pick it and press Start</div>');
+},80);
+</script>
+</body></html>

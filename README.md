@@ -1,5 +1,8 @@
 # Warpnest — one binary
 
+[![Go CI](https://github.com/dpitools/Warpnest/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/dpitools/Warpnest/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+
 ## Status and scope
 
 Warpnest is an experimental, multi-engine connectivity client, not a single VPN

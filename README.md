@@ -1,5 +1,19 @@
 # Warpnest — one binary
 
+## Status and scope
+
+Warpnest is an experimental, multi-engine connectivity client, not a single VPN
+protocol or a promise that every engine works on every network.
+
+- **Works today:** the repository includes network-free Go tests for protocol,
+  profile, proxy, and SSTP behavior. Run `go test ./...` before using a change.
+- **Experimental:** live engine connections depend on upstream providers,
+  credentials, and network conditions. Test output and one-device measurements
+  do not establish broad availability or performance.
+- **Planned:** no public roadmap or stable tagged release is currently published.
+  Treat provider-specific integrations as experimental until release notes say
+  otherwise.
+
 MS-SSTP is built into the same executable as the WARP engines. See
 `HOW-TO-RUN.md` for the current build and connection instructions. Use
 `-sstp-list` to find a current VPN Gate relay, then select MS-SSTP in the GUI
